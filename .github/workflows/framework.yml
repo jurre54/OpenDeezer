@@ -39,11 +39,17 @@ jobs:
           test -n "$(find Odmobile.xcframework -type f -print -quit)"
       
           zip -r Odmobile.zip Odmobile.xcframework
-            - name: upload to release
-              uses: actions/upload-artifact@v4
-              with:
-                name: release-framework
-                path: Odmobile.zip
+
+          echo "=== ZIP contents ==="
+          unzip -l Odmobile.zip
+
+          echo "=== ZIP size ==="
+          ls -lh Odmobile.zip
+      - name: upload to release
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-framework
+          path: Odmobile.zip
   release:
     if: github.event_name != 'pull_request'
     needs: build
