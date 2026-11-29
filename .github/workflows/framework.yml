@@ -21,15 +21,29 @@ jobs:
           go-version: "1.25.12"
       - name: Build Odmobile.xcframework (gomobile bind ios)
         run: |
+          set -euxo pipefail
+      
           scripts/build-mobile-tools.sh "$RUNNER_TEMP/opendeezer-mobile-tools"
           export PATH="$RUNNER_TEMP/opendeezer-mobile-tools:$PATH"
-          gomobile bind -trimpath -target=ios -o Odmobile.xcframework ./mobile
-          zip Odmobile.zip Odmobile.xcframework
-      - name: upload to release
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-framework
-          path: Odmobile.zip
+      
+          which gomobile
+          which gobind
+          gomobile version
+      
+          gomobile bind -v -x -trimpath -target=ios -o Odmobile.xcframework ./mobile
+      
+          echo "=== Framework contents ==="
+          find Odmobile.xcframework -type f -print
+      
+          test -d Odmobile.xcframework
+          test -n "$(find Odmobile.xcframework -type f -print -quit)"
+      
+          zip -r Odmobile.zip Odmobile.xcframework
+            - name: upload to release
+              uses: actions/upload-artifact@v4
+              with:
+                name: release-framework
+                path: Odmobile.zip
   release:
     if: github.event_name != 'pull_request'
     needs: build
