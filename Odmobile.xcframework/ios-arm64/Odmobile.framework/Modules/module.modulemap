@@ -1,0 +1,8 @@
+framework module "Odmobile" {
+	header "ref.h"
+    header "Odmobile.objc.h"
+    header "Universe.objc.h"
+    header "Odmobile.h"
+
+    export *
+}

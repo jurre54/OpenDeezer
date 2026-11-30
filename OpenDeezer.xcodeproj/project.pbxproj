@@ -1,0 +1,538 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0C172C3F848761F7CBF2416B /* RemoteArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90003484E166D2F2715BB61F /* RemoteArtwork.swift */; };
+		0E43A4E06629CB4F1AF58325 /* DevicePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FAA723F4D668BBAC50A509C /* DevicePickerView.swift */; };
+		11FFC091AE5D43478DA7B06B /* ChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8F4218464BEFBA0C6FCF345 /* ChartsView.swift */; };
+		193AFF8ADF41D6ADD0184ECD /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3342631DF225DD70AB3932 /* MainTabView.swift */; };
+		26D9758ED57C3DC03168BA42 /* AudioPrefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2359DC089170539F0E98DAAA /* AudioPrefs.swift */; };
+		27E1272CF2B5D67778E2097F /* EqualizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4229B59FA989AB4C59350C3 /* EqualizerView.swift */; };
+		2D3A14281B1ED9D00EF55B6A /* DownloadStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3314A912C8CF748EE73DCC5B /* DownloadStore.swift */; };
+		2DC02A4ADC0431A31E3AF6A5 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55A268F78E2DA7967A1B4E3D /* HistoryView.swift */; };
+		309DACB2B09ACE7D4F240FB9 /* AlbumDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 148E4A1DF6963744542C29A4 /* AlbumDetailView.swift */; };
+		33E84E201B1EC8D0842F9304 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29031CFC567B3BDED578768F /* Models.swift */; };
+		35D4FB84BCF57DBC75C4F800 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F28A06A7D69A02875ACDC20D /* HomeView.swift */; };
+		5102982BEEF3F3B6277F45BF /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E66ED5F0A13050848700C783 /* SearchView.swift */; };
+		5109249C7CBD8C8FB178D75B /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D34B61A31E5F042E8089F3 /* LibraryStore.swift */; };
+		5C6D66062F1E188CA1A803F2 /* Odmobile.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F937DF0B7F54F6233E12E812 /* Odmobile.xcframework */; };
+		6A01A4A3DF23AE153D6C5611 /* LyricsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73CBDBB8CF525E30EF4C4AB /* LyricsView.swift */; };
+		809BC2E71AD5019324BCAD46 /* RemoteHostStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64DAEB01FC0EFBD346B9E7B /* RemoteHostStore.swift */; };
+		80BBF63AAACB27319857BEBB /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7ECE9A79683FA4A4A3540B3 /* LibraryView.swift */; };
+		8A1424AE83025425497051A1 /* AddToPlaylistSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A83C99CCB199C9D8C5AC6842 /* AddToPlaylistSheet.swift */; };
+		9118D857551C045335D51623 /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 305E4EF7309D018A32E95CA7 /* Engine.swift */; };
+		954938C30A5B832894A386E8 /* FlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F29484F4F4E52B0DFB687AAC /* FlowView.swift */; };
+		A139F5A0C6D9B9BC5D766405 /* SliderControl in Frameworks */ = {isa = PBXBuildFile; productRef = 3EF14E5BC40D469C2410374B /* SliderControl */; };
+		A8306547337EFD2A81197237 /* NoInternetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC4407366F877E6896D24A14 /* NoInternetView.swift */; };
+		AA382FE807FA2C6F3DF19312 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6D6EE8B850D557C10BBD6028 /* Assets.xcassets */; };
+		B03668964D820571417F6A8E /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E00EEFF887F69B1164D2F3B /* SessionStore.swift */; };
+		B05503BE43ADE08039D4AB03 /* UpdateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 043194839184CA922C8D8337 /* UpdateStore.swift */; };
+		B3351EBBFE0F6D82A5E5DC64 /* NowPlayingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D9C1F81786E012DEF963E07 /* NowPlayingView.swift */; };
+		BD026D93BD44CCA2B4BA4E74 /* PlayerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7FF49958522BBA2E1538C7F /* PlayerController.swift */; };
+		C616B094179583A7492F2367 /* UpNextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 826ADF41C509CB0D964B67A7 /* UpNextView.swift */; };
+		C714D3229129E0B8C118235F /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC34ABB444C8937EE12491E7 /* LoginView.swift */; };
+		D1937C37350CEEB88F1F8DC5 /* MiniPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 571122B92298A96BDAB02DA3 /* MiniPlayerView.swift */; };
+		D211526445497D9AF50E4E27 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 936E628B4EDCB0343E79A976 /* Palette.swift */; };
+		D22F88A26177A4B7770B802F /* ArtistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8419A03B2B79F87CB318D075 /* ArtistView.swift */; };
+		D3557795F58AB508FD16C068 /* OpenDeezerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F96EBBDBB1794DC8A74C0A26 /* OpenDeezerApp.swift */; };
+		DBB58578E2A3AD371DD0090C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1B1DA889E61CF6EFC9E7DD /* SettingsView.swift */; };
+		E2C4A0D4F2199068652042AA /* PodcastsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDC9329C5B3F540BAF4A0E79 /* PodcastsView.swift */; };
+		E6ED594864F7A9B24938E7E5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AD7506E5591CB957F8D304E /* RootView.swift */; };
+		F3AACABED86AFA83B001B727 /* PlaylistDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04E7EF659484AD264BEC57C4 /* PlaylistDetailView.swift */; };
+		F59D7873ADD9A69A8E2C3AE5 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 694F35F150A1018B91E6B40D /* KeychainStore.swift */; };
+		F64C92DBABF469385C3D3252 /* UpdateBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D32E80897A33B4435757518 /* UpdateBanner.swift */; };
+		FB12FCD4C39D362B63ADF065 /* LiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9365D3F8A42D7C534E776D02 /* LiquidGlass.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		043194839184CA922C8D8337 /* UpdateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateStore.swift; sourceTree = "<group>"; };
+		04E7EF659484AD264BEC57C4 /* PlaylistDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistDetailView.swift; sourceTree = "<group>"; };
+		148E4A1DF6963744542C29A4 /* AlbumDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumDetailView.swift; sourceTree = "<group>"; };
+		1D32E80897A33B4435757518 /* UpdateBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateBanner.swift; sourceTree = "<group>"; };
+		2359DC089170539F0E98DAAA /* AudioPrefs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPrefs.swift; sourceTree = "<group>"; };
+		29031CFC567B3BDED578768F /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		305E4EF7309D018A32E95CA7 /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
+		3314A912C8CF748EE73DCC5B /* DownloadStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadStore.swift; sourceTree = "<group>"; };
+		3D9C1F81786E012DEF963E07 /* NowPlayingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingView.swift; sourceTree = "<group>"; };
+		4301B749DD162C5BC598493B /* OpenDeezer.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = OpenDeezer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		55A268F78E2DA7967A1B4E3D /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
+		571122B92298A96BDAB02DA3 /* MiniPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerView.swift; sourceTree = "<group>"; };
+		694F35F150A1018B91E6B40D /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		6D6EE8B850D557C10BBD6028 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7FAA723F4D668BBAC50A509C /* DevicePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePickerView.swift; sourceTree = "<group>"; };
+		826ADF41C509CB0D964B67A7 /* UpNextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpNextView.swift; sourceTree = "<group>"; };
+		8419A03B2B79F87CB318D075 /* ArtistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistView.swift; sourceTree = "<group>"; };
+		8AD7506E5591CB957F8D304E /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		8E00EEFF887F69B1164D2F3B /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
+		90003484E166D2F2715BB61F /* RemoteArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteArtwork.swift; sourceTree = "<group>"; };
+		9365D3F8A42D7C534E776D02 /* LiquidGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlass.swift; sourceTree = "<group>"; };
+		936E628B4EDCB0343E79A976 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		A83C99CCB199C9D8C5AC6842 /* AddToPlaylistSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddToPlaylistSheet.swift; sourceTree = "<group>"; };
+		AE1B1DA889E61CF6EFC9E7DD /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B73CBDBB8CF525E30EF4C4AB /* LyricsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsView.swift; sourceTree = "<group>"; };
+		BA3342631DF225DD70AB3932 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		C7FF49958522BBA2E1538C7F /* PlayerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerController.swift; sourceTree = "<group>"; };
+		C9D34B61A31E5F042E8089F3 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
+		D4229B59FA989AB4C59350C3 /* EqualizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EqualizerView.swift; sourceTree = "<group>"; };
+		DC34ABB444C8937EE12491E7 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		DDC9329C5B3F540BAF4A0E79 /* PodcastsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastsView.swift; sourceTree = "<group>"; };
+		E66ED5F0A13050848700C783 /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		E7ECE9A79683FA4A4A3540B3 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		E8F4218464BEFBA0C6FCF345 /* ChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartsView.swift; sourceTree = "<group>"; };
+		F28A06A7D69A02875ACDC20D /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		F29484F4F4E52B0DFB687AAC /* FlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowView.swift; sourceTree = "<group>"; };
+		F64DAEB01FC0EFBD346B9E7B /* RemoteHostStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteHostStore.swift; sourceTree = "<group>"; };
+		F937DF0B7F54F6233E12E812 /* Odmobile.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Odmobile.xcframework; sourceTree = "<group>"; };
+		F96EBBDBB1794DC8A74C0A26 /* OpenDeezerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenDeezerApp.swift; sourceTree = "<group>"; };
+		FC4407366F877E6896D24A14 /* NoInternetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoInternetView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4355140E5275D789DB466433 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5C6D66062F1E188CA1A803F2 /* Odmobile.xcframework in Frameworks */,
+				A139F5A0C6D9B9BC5D766405 /* SliderControl in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		02770A374BEF968154AA891B /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				6D6EE8B850D557C10BBD6028 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		711EE9AD7448C86691CF0F3C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4301B749DD162C5BC598493B /* OpenDeezer.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		89C1E6DF1D1BA69AEBC7F01B /* OpenDeezer */ = {
+			isa = PBXGroup;
+			children = (
+				A83C99CCB199C9D8C5AC6842 /* AddToPlaylistSheet.swift */,
+				148E4A1DF6963744542C29A4 /* AlbumDetailView.swift */,
+				8419A03B2B79F87CB318D075 /* ArtistView.swift */,
+				2359DC089170539F0E98DAAA /* AudioPrefs.swift */,
+				E8F4218464BEFBA0C6FCF345 /* ChartsView.swift */,
+				7FAA723F4D668BBAC50A509C /* DevicePickerView.swift */,
+				3314A912C8CF748EE73DCC5B /* DownloadStore.swift */,
+				305E4EF7309D018A32E95CA7 /* Engine.swift */,
+				D4229B59FA989AB4C59350C3 /* EqualizerView.swift */,
+				F29484F4F4E52B0DFB687AAC /* FlowView.swift */,
+				55A268F78E2DA7967A1B4E3D /* HistoryView.swift */,
+				F28A06A7D69A02875ACDC20D /* HomeView.swift */,
+				694F35F150A1018B91E6B40D /* KeychainStore.swift */,
+				C9D34B61A31E5F042E8089F3 /* LibraryStore.swift */,
+				E7ECE9A79683FA4A4A3540B3 /* LibraryView.swift */,
+				9365D3F8A42D7C534E776D02 /* LiquidGlass.swift */,
+				DC34ABB444C8937EE12491E7 /* LoginView.swift */,
+				B73CBDBB8CF525E30EF4C4AB /* LyricsView.swift */,
+				BA3342631DF225DD70AB3932 /* MainTabView.swift */,
+				571122B92298A96BDAB02DA3 /* MiniPlayerView.swift */,
+				29031CFC567B3BDED578768F /* Models.swift */,
+				FC4407366F877E6896D24A14 /* NoInternetView.swift */,
+				3D9C1F81786E012DEF963E07 /* NowPlayingView.swift */,
+				F96EBBDBB1794DC8A74C0A26 /* OpenDeezerApp.swift */,
+				936E628B4EDCB0343E79A976 /* Palette.swift */,
+				C7FF49958522BBA2E1538C7F /* PlayerController.swift */,
+				04E7EF659484AD264BEC57C4 /* PlaylistDetailView.swift */,
+				DDC9329C5B3F540BAF4A0E79 /* PodcastsView.swift */,
+				90003484E166D2F2715BB61F /* RemoteArtwork.swift */,
+				F64DAEB01FC0EFBD346B9E7B /* RemoteHostStore.swift */,
+				8AD7506E5591CB957F8D304E /* RootView.swift */,
+				E66ED5F0A13050848700C783 /* SearchView.swift */,
+				8E00EEFF887F69B1164D2F3B /* SessionStore.swift */,
+				AE1B1DA889E61CF6EFC9E7DD /* SettingsView.swift */,
+				1D32E80897A33B4435757518 /* UpdateBanner.swift */,
+				043194839184CA922C8D8337 /* UpdateStore.swift */,
+				826ADF41C509CB0D964B67A7 /* UpNextView.swift */,
+			);
+			path = OpenDeezer;
+			sourceTree = "<group>";
+		};
+		AA2DF8FB85CE199C5DFF6A03 = {
+			isa = PBXGroup;
+			children = (
+				89C1E6DF1D1BA69AEBC7F01B /* OpenDeezer */,
+				02770A374BEF968154AA891B /* Resources */,
+				DCD858CD950648958B7E4ED1 /* Frameworks */,
+				711EE9AD7448C86691CF0F3C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		DCD858CD950648958B7E4ED1 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				F937DF0B7F54F6233E12E812 /* Odmobile.xcframework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4A9BAB5C2C007CCB7C7CB384 /* OpenDeezer */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CB65AF0881037E3976A06E25 /* Build configuration list for PBXNativeTarget "OpenDeezer" */;
+			buildPhases = (
+				70BDB119D31577FE0103A305 /* Sources */,
+				15A346B0F2ACA942871E1E2A /* Resources */,
+				4355140E5275D789DB466433 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OpenDeezer;
+			packageProductDependencies = (
+				3EF14E5BC40D469C2410374B /* SliderControl */,
+			);
+			productName = OpenDeezer;
+			productReference = 4301B749DD162C5BC598493B /* OpenDeezer.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		290905E294047151D24B3ED8 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					4A9BAB5C2C007CCB7C7CB384 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = FC25A893D247E29E61DBE18C /* Build configuration list for PBXProject "OpenDeezer" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = AA2DF8FB85CE199C5DFF6A03;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7EED83A10CD5645C3DBACEAA /* XCRemoteSwiftPackageReference "SliderControl" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 711EE9AD7448C86691CF0F3C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4A9BAB5C2C007CCB7C7CB384 /* OpenDeezer */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		15A346B0F2ACA942871E1E2A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA382FE807FA2C6F3DF19312 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		70BDB119D31577FE0103A305 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8A1424AE83025425497051A1 /* AddToPlaylistSheet.swift in Sources */,
+				309DACB2B09ACE7D4F240FB9 /* AlbumDetailView.swift in Sources */,
+				D22F88A26177A4B7770B802F /* ArtistView.swift in Sources */,
+				26D9758ED57C3DC03168BA42 /* AudioPrefs.swift in Sources */,
+				11FFC091AE5D43478DA7B06B /* ChartsView.swift in Sources */,
+				0E43A4E06629CB4F1AF58325 /* DevicePickerView.swift in Sources */,
+				2D3A14281B1ED9D00EF55B6A /* DownloadStore.swift in Sources */,
+				9118D857551C045335D51623 /* Engine.swift in Sources */,
+				27E1272CF2B5D67778E2097F /* EqualizerView.swift in Sources */,
+				954938C30A5B832894A386E8 /* FlowView.swift in Sources */,
+				2DC02A4ADC0431A31E3AF6A5 /* HistoryView.swift in Sources */,
+				35D4FB84BCF57DBC75C4F800 /* HomeView.swift in Sources */,
+				F59D7873ADD9A69A8E2C3AE5 /* KeychainStore.swift in Sources */,
+				5109249C7CBD8C8FB178D75B /* LibraryStore.swift in Sources */,
+				80BBF63AAACB27319857BEBB /* LibraryView.swift in Sources */,
+				FB12FCD4C39D362B63ADF065 /* LiquidGlass.swift in Sources */,
+				C714D3229129E0B8C118235F /* LoginView.swift in Sources */,
+				6A01A4A3DF23AE153D6C5611 /* LyricsView.swift in Sources */,
+				193AFF8ADF41D6ADD0184ECD /* MainTabView.swift in Sources */,
+				D1937C37350CEEB88F1F8DC5 /* MiniPlayerView.swift in Sources */,
+				33E84E201B1EC8D0842F9304 /* Models.swift in Sources */,
+				A8306547337EFD2A81197237 /* NoInternetView.swift in Sources */,
+				B3351EBBFE0F6D82A5E5DC64 /* NowPlayingView.swift in Sources */,
+				D3557795F58AB508FD16C068 /* OpenDeezerApp.swift in Sources */,
+				D211526445497D9AF50E4E27 /* Palette.swift in Sources */,
+				BD026D93BD44CCA2B4BA4E74 /* PlayerController.swift in Sources */,
+				F3AACABED86AFA83B001B727 /* PlaylistDetailView.swift in Sources */,
+				E2C4A0D4F2199068652042AA /* PodcastsView.swift in Sources */,
+				0C172C3F848761F7CBF2416B /* RemoteArtwork.swift in Sources */,
+				809BC2E71AD5019324BCAD46 /* RemoteHostStore.swift in Sources */,
+				E6ED594864F7A9B24938E7E5 /* RootView.swift in Sources */,
+				5102982BEEF3F3B6277F45BF /* SearchView.swift in Sources */,
+				B03668964D820571417F6A8E /* SessionStore.swift in Sources */,
+				DBB58578E2A3AD371DD0090C /* SettingsView.swift in Sources */,
+				C616B094179583A7492F2367 /* UpNextView.swift in Sources */,
+				F64C92DBABF469385C3D3252 /* UpdateBanner.swift in Sources */,
+				B05503BE43ADE08039D4AB03 /* UpdateStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1D7722946420EABE51CBA225 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				"CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]" = NO;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		957D02EA77E1280EC81C2197 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]" = NO;
+				CODE_SIGN_ENTITLEMENTS = Resources/OpenDeezer.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 20;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\".\"",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 3.1.4;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.cyclooo.OpenDeezer;
+				PRODUCT_NAME = OpenDeezer;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		969E727E30970B4EE35ED50C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]" = NO;
+				CODE_SIGN_ENTITLEMENTS = Resources/OpenDeezer.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 20;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\".\"",
+				);
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 3.1.4;
+				PRODUCT_BUNDLE_IDENTIFIER = fr.cyclooo.OpenDeezer;
+				PRODUCT_NAME = OpenDeezer;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AE6855364A09EC5DECC9AB89 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				"CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]" = NO;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CB65AF0881037E3976A06E25 /* Build configuration list for PBXNativeTarget "OpenDeezer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				969E727E30970B4EE35ED50C /* Debug */,
+				957D02EA77E1280EC81C2197 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FC25A893D247E29E61DBE18C /* Build configuration list for PBXProject "OpenDeezer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1D7722946420EABE51CBA225 /* Debug */,
+				AE6855364A09EC5DECC9AB89 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7EED83A10CD5645C3DBACEAA /* XCRemoteSwiftPackageReference "SliderControl" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jurre54/SliderControl";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.1.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		3EF14E5BC40D469C2410374B /* SliderControl */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7EED83A10CD5645C3DBACEAA /* XCRemoteSwiftPackageReference "SliderControl" */;
+			productName = SliderControl;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 290905E294047151D24B3ED8 /* Project object */;
+}
