@@ -3,3 +3,11 @@
 /opendeezer.exe
 *.test
 hs_err_pid*.log
+.bsp
+.build
+cert
+xtool
+.swift-version
+OpenDeezer-signed.ipa
+xtool.yml
+xcodegen
