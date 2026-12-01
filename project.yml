@@ -7,6 +7,8 @@ options:
   generateEmptyDirectories: false
 
 packages:
+  OpenDeezerKit:
+    path: swift/OpenDeezerKit
   SliderControl:
     url: https://github.com/jurre54/SliderControl
     from: 2.1.2
@@ -49,9 +51,8 @@ targets:
       - path: OpenDeezer
       - path: Resources/Assets.xcassets
     dependencies:
-      - framework: Odmobile.xcframework
-        embed: false
-        link: true
+      - package: OpenDeezerKit
+        product: OpenDeezerKit
       - package: SliderControl
         product: SliderControl
     settings:

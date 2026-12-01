@@ -6,3 +6,4 @@ xtool
 OpenDeezer-signed.ipa
 xtool.yml
 xcodegen
+!.swift-version

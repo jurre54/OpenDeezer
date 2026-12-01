@@ -1,4 +1,6 @@
 import SwiftUI
+import AVFoundation
+import MediaPlayer
 import SliderControl
 
 /// Full-screen Now Playing sheet: big artwork, Liquid-Glass transport,
@@ -8,64 +10,56 @@ struct NowPlayingView: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var downloads: DownloadStore
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismissFullScreenSheet) private var dismissFullScreenSheet
 
     @State private var showLyrics = false
     @State private var showDevices = false
     @State private var showQueue = false
     @State private var isScrubbing = false
+    @State private var isVolumeScrubbing = false
     @State private var scrubValue: Double = 0
+    @StateObject private var systemVolume = SystemVolumeModel()
 
     var body: some View {
         NavigationStack {
             GeometryReader { geo in
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 0) {
-                        artwork(size: artworkSize(in: geo.size))
-                            .padding(.top, 12)
-
+                VStack(spacing: 0) {
+                    Spacer()
+                    artwork(size: artworkSize(in: geo.size))
+                        .padding(.top, 12)
+                    Spacer()
+                    VStack {
                         titleRow
                             .padding(.top, 28)
                             .padding(.horizontal, 28)
-
                         if !player.connectedDeviceAddr.isEmpty {
                             castingBanner
                                 .padding(.top, 16)
                                 .padding(.horizontal, 28)
                         }
-
                         scrubber
                             .padding(.top, 18)
                             .padding(.horizontal, 28)
-
-                        transport
-                            .padding(.top, 22)
-                            .padding(.horizontal, 12)
-
+                    }
+                    Spacer()
+                    transport
+                        .padding(.top, 22)
+                        .padding(.horizontal, 12)
+                    Spacer()
+                    VStack {
                         volumeRow
                             .padding(.top, 26)
+                            .padding(.bottom, 8)
                             .padding(.horizontal, 28)
-
-                        Spacer(minLength: 16)
-
                         bottomBar
                             .padding(.horizontal, 28)
                             .padding(.bottom, 8)
                     }
-                    .frame(minHeight: geo.size.height)
                 }
+                .frame(minHeight: geo.size.height)
             }
             .background(nowPlayingBackground)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.down")
-                            .font(.headline)
-                    }
-                    .accessibilityLabel("Done")
-                }
                 if !player.connectedDeviceAddr.isEmpty {
                     ToolbarItem(placement: .principal) {
                         Label("Connect", systemImage: "hifispeaker.fill")
@@ -86,8 +80,9 @@ struct NowPlayingView: View {
         .sheet(isPresented: $showQueue) {
             UpNextView()
         }
+        .interactiveDismissDisabled(isScrubbing || isVolumeScrubbing)
         .onChange(of: player.hasNowPlaying) { _, hasNowPlaying in
-            if !hasNowPlaying { dismiss() }
+            if !hasNowPlaying { dismissFullScreenSheet() }
         }
         // Re-sync liked ids from server truth when the player opens so the heart
         // is accurate for the current (and every) track.
@@ -130,7 +125,7 @@ struct NowPlayingView: View {
     // MARK: - Sections
 
     @ViewBuilder private func artwork(size: CGFloat) -> some View {
-        RemoteArtwork(url: player.current?.artworkUrl ?? "", cornerRadius: 16)
+        RemoteArtwork(url: player.current?.artworkUrl ?? "", cornerRadius: 12)
             .frame(width: size, height: size)
             .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
     }
@@ -160,9 +155,11 @@ struct NowPlayingView: View {
                 if let track = player.current { library.toggleFavorite(track) }
             } label: {
                 Image(systemName: (player.current.map { library.isFavorite($0.id) } ?? false) ? "heart.circle.fill" : "heart.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Palette.accent)
+                    .font(.system(size: 25))
                     .symbolRenderingMode(.hierarchical)
+                    .foregroundColor(.primary)
+                    
+                    
             }
             .accessibilityLabel(isFavorite ? String(localized: "Unlike") : String(localized: "Like"))
             trackMenu
@@ -207,56 +204,65 @@ struct NowPlayingView: View {
     }
 
     private var transport: some View {
-        HStack(spacing: 0) {
-            Button { player.toggleShuffle() } label: {
-                Image(systemName: "shuffle")
-                    .font(.system(size: 18))
-                    .foregroundStyle(player.isShuffle ? Palette.accent : .secondary)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .disabled(player.queue.count < 2)
-            .accessibilityLabel("Shuffle")
-            .accessibilityAddTraits(player.isShuffle ? .isSelected : [])
+        HStack(alignment: .center, spacing: 7) {
+            Spacer()
+            // Button { player.toggleShuffle() } label: {
+            //     Image(systemName: "shuffle")
+            //         .font(.system(size: 18))
+            //         .foregroundStyle(player.isShuffle ? Palette.accent : .secondary)
+            //         .frame(maxWidth: .infinity, minHeight: 44)
+            // }
+            // .disabled(player.queue.count < 2)
+            // .accessibilityLabel("Shuffle")
+            // .accessibilityAddTraits(player.isShuffle ? .isSelected : [])
             Button { player.previous() } label: {
                 Image(systemName: "backward.fill")
-                    .font(.system(size: 26))
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .font(.system(size: 30))
             }
             .accessibilityLabel("Previous")
+            Spacer()
             Button { player.togglePlayPause() } label: {
                 Group {
-                    if player.state == .loading {
-                        ProgressView()
+                    if player.isPlaying {
+                        Image(systemName: "pause.fill")
+                            .font(.system(size: 44))
+                            .frame(width: 44, height: 44)
+                            .transition(iconTransition)
                     } else {
-                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 34))
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 44))
+                            .frame(width: 44, height: 44)
+                            .transition(iconTransition)
                     }
                 }
-                .frame(width: 72, height: 72)
             }
-            .glassCircle(interactive: true)
             .disabled(player.state == .loading)
+            .animation(.spring(response: 0.4, dampingFraction: 0.72), value: player.state)
             .accessibilityLabel(playPauseAccessibilityLabel)
+            Spacer()
             Button { player.next() } label: {
                 Image(systemName: "forward.fill")
-                    .font(.system(size: 26))
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .font(.system(size: 30))
             }
             .disabled(!player.canGoNext)
             .accessibilityLabel("Next")
-            Button { player.cycleRepeat() } label: {
-                Image(systemName: player.repeatMode.systemImage)
-                    .font(.system(size: 18))
-                    .foregroundStyle(player.repeatMode == .off ? .secondary : Palette.accent)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .disabled(player.queue.isEmpty)
-            .accessibilityLabel("Repeat")
-            .accessibilityValue(player.repeatMode.accessibilityValue)
-            .accessibilityAddTraits(player.repeatMode == .off ? [] : .isSelected)
+            // Button { player.cycleRepeat() } label: {
+            //     Image(systemName: player.repeatMode.systemImage)
+            //         .font(.system(size: 18))
+            //         .foregroundStyle(player.repeatMode == .off ? .secondary : Palette.accent)
+            //         .frame(maxWidth: .infinity, minHeight: 44)
+            // }
+            // .disabled(player.queue.isEmpty)
+            // .accessibilityLabel("Repeat")
+            // .accessibilityValue(player.repeatMode.accessibilityValue)
+            // .accessibilityAddTraits(player.repeatMode == .off ? [] : .isSelected)
+            Spacer()
         }
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
+    }
+    private var iconTransition: AnyTransition {
+        .scale(scale: 0.01, anchor: .center).combined(with: .opacity)
     }
 
     private var volumeRow: some View {
@@ -265,9 +271,22 @@ struct NowPlayingView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            Slider(value: Binding(get: { player.volume }, set: { player.setVolume($0) }), in: 0...1)
-                .tint(.secondary)
-                .accessibilityLabel("Volume")
+            ZStack {
+                // MPVolumeView is the supported system-volume bridge. SliderControl
+                // owns the gestures and forwards each value change to its volume slider.
+                SystemVolumeControl(model: systemVolume)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                SliderControlView(value: Binding(
+                    get: { systemVolume.value },
+                    set: { systemVolume.setOutputVolume($0) }
+                ), in: 0...1, onEditingChanged: { isVolumeScrubbing = $0 })
+                .progressColor(.primary.opacity(0.6), enlarged: .primary)
+                .trackColor(.primary.opacity(0.3))
+                .accessibilityLabel("Device volume")
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 32)
             Image(systemName: "speaker.wave.3.fill")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -281,25 +300,26 @@ struct NowPlayingView: View {
                 Image(systemName: "quote.bubble")
                     .font(.system(size: 18))
                     .frame(width: 44, height: 44)
+                    .foregroundColor(.primary)
             }
             .accessibilityLabel("Lyrics")
+            Spacer()
+            Button { showDevices = true } label: {
+                Image(systemName: player.connectedDeviceAddr.isEmpty ? "airplay.audio" : "headphones")
+                    .font(.system(size: 18))
+                    .foregroundColor(.primary)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Devices")
             Spacer()
             Button { showQueue = true } label: {
                 Image(systemName: "list.bullet")
                     .font(.system(size: 18))
                     .frame(width: 44, height: 44)
+                    .foregroundColor(.primary)
             }
             .accessibilityLabel("Up Next")
-            Spacer()
-            Button { showDevices = true } label: {
-                Image(systemName: player.connectedDeviceAddr.isEmpty ? "hifispeaker" : "hifispeaker.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(player.connectedDeviceAddr.isEmpty ? .primary : Palette.accent)
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel("Devices")
         }
-        .glassCard(cornerRadius: 22)
         .padding(.horizontal, 4)
     }
 
@@ -324,8 +344,10 @@ struct NowPlayingView: View {
                 }
             }
         } label: {
-            Image(systemName: "ellipsis.circle.fill").font(.headline)
+            Image(systemName: "ellipsis.circle.fill")
+                .font(.system(size: 25))
                 .symbolRenderingMode(.hierarchical)
+                .foregroundColor(.primary)
         }
         .accessibilityLabel("More")
         .disabled(player.current == nil || session.account?.premium != true)
@@ -383,5 +405,67 @@ struct PreviewBadge: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
             .background(Palette.accent.opacity(0.15), in: Capsule())
+    }
+}
+
+/// Mirrors hardware volume button and route changes into the custom slider.
+@MainActor
+private final class SystemVolumeModel: ObservableObject {
+    @Published private(set) var value: Double
+    private var observation: NSKeyValueObservation?
+    private weak var volumeView: MPVolumeView?
+
+    init() {
+        let session = AVAudioSession.sharedInstance()
+        value = Double(session.outputVolume)
+        observation = session.observe(\.outputVolume, options: [.initial, .new]) { [weak self] session, _ in
+            let newValue = Double(session.outputVolume)
+            Task { @MainActor [weak self] in self?.value = newValue }
+        }
+    }
+
+    func attach(_ view: MPVolumeView) {
+        volumeView = view
+    }
+
+    func setOutputVolume(_ requestedValue: Double) {
+        let clampedValue = min(1, max(0, requestedValue))
+        value = clampedValue
+        guard let volumeView else { return }
+        volumeView.layoutIfNeeded()
+        guard let slider = findSlider(in: volumeView) else { return }
+        slider.setValue(Float(clampedValue), animated: false)
+        slider.sendActions(for: .valueChanged)
+    }
+
+    private func findSlider(in view: UIView) -> UISlider? {
+        for child in view.subviews {
+            if let slider = child as? UISlider { return slider }
+            if let slider = findSlider(in: child) { return slider }
+        }
+        return nil
+    }
+}
+
+/// Apple's system volume view provides the system output-volume slider; its
+/// interaction is driven by SliderControl so the app retains its own slider behavior.
+@MainActor
+private struct SystemVolumeControl: UIViewRepresentable {
+    let model: SystemVolumeModel
+
+    func makeUIView(context: Context) -> MPVolumeView {
+        let volumeView = MPVolumeView()
+        volumeView.showsRouteButton = false
+        volumeView.showsVolumeSlider = true
+        volumeView.backgroundColor = .clear
+        volumeView.alpha = 0.02
+        model.attach(volumeView)
+        return volumeView
+    }
+
+    func updateUIView(_ uiView: MPVolumeView, context: Context) {
+        uiView.showsRouteButton = false
+        uiView.showsVolumeSlider = true
+        model.attach(uiView)
     }
 }

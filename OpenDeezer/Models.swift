@@ -1,6 +1,6 @@
 import Foundation
 
-// Wire models for the Odmobile (gomobile) engine.
+// App-facing presentation models adapted from OpenDeezerKit values.
 //
 // Most browse endpoints (Home/Search/Charts/Playlists/Favorites/Flow/ArtistTop)
 // marshal purpose-built DTOs with explicit `json:"..."` tags — lowerCamelCase

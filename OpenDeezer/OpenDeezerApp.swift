@@ -1,9 +1,11 @@
 import SwiftUI
 import AVFoundation
+import OpenDeezerKit
 
 @main
 struct OpenDeezerApp: App {
     init() {
+        OpenDeezerLog.write("App launched; log file: \(OpenDeezerLog.fileURL.path)")
         configureAudioSession()
     }
 
@@ -25,6 +27,7 @@ struct OpenDeezerApp: App {
         do {
             try session.setCategory(.playback, mode: .default, options: [])
         } catch {
+            OpenDeezerLog.write("App audio session setup failed: \(error.localizedDescription)")
             print("AVAudioSession setup failed: \(error)")
         }
     }

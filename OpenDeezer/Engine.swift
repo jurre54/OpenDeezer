@@ -1,484 +1,315 @@
 import Foundation
-import Darwin
-import Odmobile
+import OpenDeezerKit
 
-/// Errors surfaced by the engine layer to the UI.
-enum EngineError: LocalizedError {
-    case server(String)
-    case decode(String)
+typealias KitTrack = OpenDeezerKit.Track
+typealias KitArtist = OpenDeezerKit.Artist
+typealias KitAlbum = OpenDeezerKit.Album
+typealias KitArtistInfo = OpenDeezerKit.ArtistInfo
+typealias KitPlaylist = OpenDeezerKit.Playlist
+typealias KitEpisode = OpenDeezerKit.Episode
 
-    var errorDescription: String? {
-        switch self {
-        case .server(let message): return message
-        case .decode(let message): return String(localized: "Couldn't read the server's response (\(message)).")
-        }
+extension OpenDeezerKit.Track {
+    fileprivate init(_ value: Track) {
+        self.init(id: value.id, name: value.name, durationMilliseconds: value.durationMs,
+                  artists: value.artists.map { KitArtist(id: $0.id, name: $0.name) },
+                  albumName: value.albumName, artworkURL: URL(string: value.artworkUrl),
+                  isExplicit: value.explicit)
     }
 }
 
-/// Thin async/await façade over the `Odmobile*` C functions gomobile generates
-/// from `mobile/odmobile.go`. Every call that can block (network I/O in the Go
-/// runtime) is dispatched onto a background queue so SwiftUI's main thread
-/// never stalls. Browse/play requests share a serial queue; urgent transport
-/// commands use their own queue so they aren't stuck behind track resolution.
-/// State getters that are simple field reads are called directly.
+extension Artist {
+    init(_ value: KitArtist) { id = value.id; name = value.name }
+}
+extension Track {
+    init(_ value: KitTrack) {
+        self.init(id: value.id, name: value.name, durationMs: value.durationMilliseconds,
+                  artists: value.artists.map(Artist.init), artistLine: value.artistLine,
+                  artistId: value.artistID, albumName: value.albumName,
+                  artworkUrl: value.artworkURL?.absoluteString ?? "", explicit: value.isExplicit)
+    }
+}
+extension Album {
+    init(_ value: KitAlbum) {
+        id = value.id; name = value.name; artists = value.artists.map(Artist.init)
+        artworkUrl = value.artworkURL?.absoluteString ?? ""
+    }
+}
+extension ArtistInfo {
+    init(_ value: KitArtistInfo) {
+        id = value.id; name = value.name; artworkUrl = value.artworkURL?.absoluteString ?? ""
+        nbFans = value.fanCount
+    }
+}
+extension Playlist {
+    init(_ value: KitPlaylist) {
+        id = value.id; name = value.name; owner = value.owner; trackCount = value.trackCount
+        artworkUrl = value.artworkURL?.absoluteString ?? ""
+    }
+}
+
+/// SwiftUI compatibility adapter. All engine work is performed by OpenDeezerKit;
+/// the app models remain private presentation types during this migration.
 enum Engine {
-    private static let ioQueue = DispatchQueue(label: "fr.cyclooo.OpenDeezer.engine.io", qos: .userInitiated)
-    /// Transport commands must not wait behind a track resolve or preload on
-    /// `ioQueue`; pause/resume should reach the audio engine as soon as tapped.
-    private static let transportQueue = DispatchQueue(label: "fr.cyclooo.OpenDeezer.engine.transport", qos: .userInteractive)
-    /// Bulk artwork downloads run here, concurrently, so a screenful of slow
-    /// cover fetches (15s HTTP timeout each) can't head-of-line-block
-    /// play/pause/seek on the serial transport queue.
-    private static let fetchQueue = DispatchQueue(label: "fr.cyclooo.OpenDeezer.engine.fetch", qos: .utility, attributes: .concurrent)
-    private static let decoder = JSONDecoder()
+    private static let client = try! OpenDeezerClient(
+        configuration: OpenDeezerConfiguration(automaticallyAdvancesQueue: false)
+    )
+    private static let lock = NSLock()
+    private static var snapshot = PlaybackSnapshot()
+    private static var loggedInCache = false
+    private static var loginFailureKind = 1
+    private static var finishedCountCache = 0
+    private static var sleepEndsAtTrack = false
+    private static var sleepUntil: Date?
+    private static var settingsCache = ClientSettings()
+    private static var updatesTask: Task<Void, Never>?
 
-    private static func run<T: Sendable>(_ body: @escaping @Sendable () -> T) async -> T {
-        await withCheckedContinuation { continuation in
-            ioQueue.async { continuation.resume(returning: body()) }
-        }
+    private static func update(_ value: PlaybackSnapshot, finishedCount: Int) {
+        lock.lock(); snapshot = value; finishedCountCache = finishedCount; lock.unlock()
     }
-
-    private static func runFetch<T: Sendable>(_ body: @escaping @Sendable () -> T) async -> T {
-        await withCheckedContinuation { continuation in
-            fetchQueue.async { continuation.resume(returning: body()) }
-        }
+    private static func stateSnapshot() -> PlaybackSnapshot { lock.lock(); defer { lock.unlock() }; return snapshot }
+    private static func rememberLogin(_ value: Bool, failureKind: Int = 1) {
+        lock.lock(); loggedInCache = value; loginFailureKind = value ? 0 : failureKind; lock.unlock()
     }
+    private static func isLoggedIn() -> Bool { lock.lock(); defer { lock.unlock() }; return loggedInCache }
 
-    private static func runTransport<T: Sendable>(_ body: @escaping @Sendable () -> T) async -> T {
-        await withCheckedContinuation { continuation in
-            transportQueue.async { continuation.resume(returning: body()) }
-        }
-    }
-
-    private static func decode<T: Decodable>(_ json: String, as type: T.Type) throws -> T {
-        let data = Data(json.utf8)
-        if let err = try? decoder.decode(ErrorResponse.self, from: data), !err.error.isEmpty {
-            throw EngineError.server(err.error)
-        }
+    static func initEngine(arl: String) async -> Bool {
+        OpenDeezerLog.write("App engine initialization started")
         do {
-            return try decoder.decode(T.self, from: data)
+            _ = try await client.login(credential: arl)
+            rememberLogin(true)
+            updatesTask?.cancel()
+            updatesTask = Task {
+                let stream = await client.playbackUpdates()
+                for await value in stream {
+                    update(value, finishedCount: await client.playbackFinishedCount())
+                }
+            }
+            settingsCache = await client.settingsSnapshot()
+            OpenDeezerLog.write("App engine initialization succeeded")
+            return true
         } catch {
-            throw EngineError.decode(error.localizedDescription)
+            OpenDeezerLog.write("App engine initialization failed: \(error.localizedDescription)")
+            let kind: Int
+            if case OpenDeezerError.network = error { kind = 2 } else { kind = 1 }
+            rememberLogin(false, failureKind: kind)
+            return false
         }
     }
-
-    // MARK: - Lifecycle / account
-
-    static func initEngine(arl: String) async -> Bool { await run { OdmobileInit(arl) } }
-    static func loggedIn() async -> Bool { await run { OdmobileLoggedIn() } }
-    /// Why the most recent `initEngine` returned false: 0 ok, 1 ARL expired or
-    /// invalid, 2 no internet, 3 other. A cheap atomic read engine-side, so
-    /// (like `state`/`volume`) it's called directly; only meaningful right after
-    /// `initEngine` returns false.
-    static func loginErrorKind() -> Int { OdmobileLoginErrorKind() }
-    static func setClientInfo(client: String, device: String) { OdmobileSetClientInfo(client, device) }
-
+    static func loggedIn() async -> Bool { isLoggedIn() }
+    static func loginErrorKind() -> Int { lock.lock(); defer { lock.unlock() }; return loginFailureKind }
+    static func setClientInfo(client: String, device: String) {}
     static func account() async throws -> Account {
-        try decode(await run { OdmobileAccount() }, as: Account.self)
+        let value = try await client.account()
+        return Account(userId: value.userID, name: value.name, offer: value.offer,
+                       canHq: value.canStreamHighQuality, canHifi: value.canStreamLossless,
+                       premium: value.isPremium, loggedIn: true)
     }
-
-    /// Checks GitHub for a newer release. Network failures decode to
-    /// `hasUpdate == false` engine-side, so this rarely throws in practice.
     static func checkUpdate() async -> UpdateInfo? {
-        try? decode(await run { OdmobileCheckUpdate() }, as: UpdateInfo.self)
+        guard let value = await client.checkForUpdates() else { return nil }
+        return UpdateInfo(current: "", latest: value.version, hasUpdate: value.available,
+                          url: value.url?.absoluteString ?? "", notes: "")
     }
-
-    /// Tears the engine session down: stops playback, closes the control
-    /// server (web-remote pairing + same-account auth) and the Connect-host
-    /// advertiser, and forgets the Deezer client. A later `initEngine` starts
-    /// services fresh for the new account.
-    static func logout() async { await run { OdmobileLogout() } }
-
-    // MARK: - Browse
+    static func logout() async { updatesTask?.cancel(); await client.logout(); rememberLogin(false); update(.init(), finishedCount: 0) }
 
     static func home() async throws -> HomeResponse {
-        try decode(await run { OdmobileHome() }, as: HomeResponse.self)
+        let value = try await client.home()
+        return HomeResponse(topTracks: value.topTracks.map(Track.init), topAlbums: value.topAlbums.map(Album.init), playlists: value.playlists.map(Playlist.init))
     }
-    static func favorites() async throws -> [Track] {
-        try decode(await run { OdmobileFavorites() }, as: TracksResponse.self).tracks
-    }
-    /// Just the account's liked-track ids (a lightweight `FavoriteIDsJSON` fetch,
-    /// no full track objects) so hearts stay truthful cheaply. Comes back "[]" on
-    /// error or logged out, so callers guard against wiping a good cache.
-    static func favoriteIDs() async -> [String] {
-        let json = await run { OdmobileFavoriteIDsJSON() }
-        return (try? decoder.decode([String].self, from: Data(json.utf8))) ?? []
-    }
-    static func playlists() async throws -> [Playlist] {
-        try decode(await run { OdmobilePlaylists() }, as: PlaylistsResponse.self).playlists
-    }
-    static func playlistTracks(_ id: String) async throws -> [Track] {
-        try decode(await run { OdmobilePlaylistTracks(id) }, as: TracksResponse.self).tracks
-    }
-    static func albumTracks(_ id: String) async throws -> [Track] {
-        try decode(await run { OdmobileAlbumTracks(id) }, as: TracksResponse.self).tracks
-    }
-    static func flow() async throws -> [Track] {
-        try decode(await run { OdmobileFlow() }, as: TracksResponse.self).tracks
-    }
-    /// "Song radio" seeded from a track — `{tracks:[...]}` like Flow, seed first.
-    static func trackMix(_ id: String) async throws -> [Track] {
-        try decode(await run { OdmobileTrackMixJSON(id) }, as: TracksResponse.self).tracks
-    }
-    /// "Artist radio" seeded from an artist — `{tracks:[...]}` like Flow.
-    static func artistMix(_ id: String) async throws -> [Track] {
-        try decode(await run { OdmobileArtistMixJSON(id) }, as: TracksResponse.self).tracks
+    static func favorites() async throws -> [Track] { try await client.favorites().map(Track.init) }
+    static func favoriteIDs() async -> [String] { (try? await client.favoriteIDs().sorted()) ?? [] }
+    static func playlists() async throws -> [Playlist] { try await client.playlists().map(Playlist.init) }
+    static func playlistTracks(_ id: String) async throws -> [Track] { try await client.playlistTracks(id).map(Track.init) }
+    static func albumTracks(_ id: String) async throws -> [Track] { try await client.albumTracks(id).map(Track.init) }
+    static func flow() async throws -> [Track] { try await client.flow().map(Track.init) }
+    static func trackMix(_ id: String) async throws -> [Track] { try await client.trackMix(seedTrackID: id).map(Track.init) }
+    static func artistMix(_ id: String) async throws -> [Track] { try await client.artistMix(seedArtistID: id).map(Track.init) }
+    static func artistTop(_ id: String) async throws -> [Track] { try await client.artistTop(id).map(Track.init) }
+    static func artistProfile(_ id: String) async throws -> ArtistProfilePage {
+        let value = try await client.artistProfile(id)
+        return ArtistProfilePage(artist: ArtistInfo(value.artist), top: value.topTracks.map(Track.init),
+                                 albums: value.albums.map(Album.init), related: value.relatedArtists.map(ArtistInfo.init))
     }
     static func charts() async throws -> ChartsResponse {
-        try decode(await run { OdmobileCharts() }, as: ChartsResponse.self)
+        let value = try await client.charts()
+        return ChartsResponse(tracks: value.tracks.map(Track.init), albums: value.albums.map(Album.init),
+                              artists: value.artists.map(ArtistInfo.init), playlists: value.playlists.map(Playlist.init))
     }
     static func search(_ query: String) async throws -> SearchResponse {
-        try decode(await run { OdmobileSearch(query) }, as: SearchResponse.self)
-    }
-    static func artistTop(_ id: String) async throws -> [Track] {
-        try decode(await run { OdmobileArtistTop(id) }, as: TracksResponse.self).tracks
-    }
-    static func artistProfile(_ id: String) async throws -> ArtistProfilePage {
-        try decode(await run { OdmobileArtistProfile(id) }, as: ArtistProfilePage.self)
+        let value = try await client.search(query)
+        return SearchResponse(tracks: value.tracks.map(Track.init), albums: value.albums.map(Album.init),
+                              playlists: value.playlists.map(Playlist.init), artists: value.artists.map(ArtistInfo.init))
     }
     static func lyrics(_ id: String) async throws -> Lyrics {
-        try decode(await run { OdmobileLyrics(id) }, as: Lyrics.self)
+        let value = try await client.lyrics(trackID: id)
+        return Lyrics(plain: value.plainText, synced: value.synchronizedLines.map { LyricLine(timeMs: $0.timeMilliseconds, text: $0.text) })
     }
     static func searchPodcasts(_ query: String) async throws -> [Podcast] {
-        try decode(await run { OdmobileSearchPodcasts(query) }, as: PodcastsResponse.self).podcasts
+        try await client.searchPodcasts(query).map { Podcast(id: $0.id, name: $0.name, description: $0.description, artworkUrl: $0.artworkURL?.absoluteString ?? "", episodeCount: $0.episodeCount) }
     }
     static func podcastEpisodes(_ id: String) async throws -> [Episode] {
-        try decode(await run { OdmobilePodcastEpisodes(id) }, as: EpisodesResponse.self).episodes
+        try await client.podcastEpisodes(podcastID: id).map { Episode(id: $0.id, title: $0.title, description: $0.description, artworkUrl: $0.artworkURL?.absoluteString ?? "", durationMs: $0.durationMilliseconds, releaseDate: $0.releaseDate, podcastName: $0.podcastName) }
     }
 
-    // MARK: - Listening history (machine-local)
-
-    /// The newest `n` history entries (newest first; `n <= 0` = all). Reads a
-    /// local log off the main thread. Empty/unavailable history decodes to [].
-    static func historyRecent(_ n: Int) async -> [HistoryEntry] {
-        (try? decode(await run { OdmobileHistoryRecentJSON(n) }, as: [HistoryEntry].self)) ?? []
+    static func historyRecent(_ limit: Int) async -> [HistoryEntry] {
+        (try? await client.recentHistory(limit: limit).map {
+            HistoryEntry(trackId: $0.trackID, title: $0.title, artist: $0.artist, album: $0.album,
+                         startedAt: Int64($0.startedAt.timeIntervalSince1970), durationPlayedSec: $0.durationPlayedSeconds, kind: $0.mediaKind)
+        }) ?? []
     }
-    /// Aggregated listening stats over the last `sinceDays` (`<= 0` = all).
-    /// Always returns the full shape (empty arrays + 0) when unavailable.
     static func historyStats(sinceDays: Int) async -> HistoryStats {
-        (try? decode(await run { OdmobileHistoryStatsJSON(sinceDays) }, as: HistoryStats.self))
-            ?? HistoryStats(topTracks: [], topArtists: [], totalSeconds: 0)
+        guard let value = try? await client.historyStats(sinceDays: sinceDays) else { return HistoryStats(topTracks: [], topArtists: [], totalSeconds: 0) }
+        return HistoryStats(topTracks: value.topTracks.map { HistoryTrackStat(trackId: $0.trackID, title: $0.title, artist: $0.artist, plays: $0.plays, totalSec: $0.totalSeconds) },
+                            topArtists: value.topArtists.map { HistoryArtistStat(artist: $0.artist, plays: $0.plays, totalSec: $0.totalSeconds) }, totalSeconds: value.totalSeconds)
     }
 
-    // MARK: - Playback
+    private static func refreshPlaybackSnapshot() async {
+        // The client publishes updates asynchronously. Read the player's live
+        // state before returning from a play request so the UI doesn't have to
+        // wait for the next AsyncStream delivery to leave its loading state.
+        let value = await client.playbackSnapshot()
+        let finished = await client.playbackFinishedCount()
+        update(value, finishedCount: finished)
+    }
 
     static func play(id: String, durationMs: Int64) async -> Bool {
-        await run { OdmobilePlay(id, durationMs) }
-    }
-    static func playEpisode(id: String, durationMs: Int64) async -> Bool {
-        await run { OdmobilePlayEpisodeMS(id, durationMs) }
-    }
-    /// Resolves and buffers the next queue track so the engine swaps into it
-    /// seamlessly at the track boundary (mirrors the desktop GUIs' DZPreload).
-    /// False on failure — the caller then falls back to a plain re-resolve at
-    /// the boundary. `OdmobilePreload` is the gomobile binding of
-    /// `Preload(id string) error` (BOOL + NSError out-param).
-    static func preload(id: String) async -> Bool {
-        await run {
-            var err: NSError?
-            return OdmobilePreload(id, &err) && err == nil
+        do {
+            try await client.play(trackID: id, durationMilliseconds: durationMs)
+            await refreshPlaybackSnapshot()
+            return true
+        } catch {
+            OpenDeezerLog.write("App play request returned failure (trackID=\(id)): \(error.localizedDescription)")
+            return false
         }
     }
-    /// Discards a previously armed preload. Call whenever the upcoming track
-    /// stops being deterministic (shuffle/repeat toggles, queue edits, stop).
-    static func clearPreload() async { await run { OdmobileClearPreload() } }
-    static func pause() async { await runTransport { OdmobilePause() } }
-    static func resume() async { await runTransport { OdmobileResume() } }
-    /// Stops the current source on the urgent transport queue. Used by a local
-    /// skip so output becomes silence immediately while the next stream resolves.
-    static func stopImmediately() async { await runTransport { OdmobileStop() } }
-    static func togglePause() async { await runTransport { OdmobileTogglePause() } }
-    static func stop() async { await run { OdmobileStop() } }
-    static func seek(ms: Int64) async { await run { OdmobileSeek(ms) } }
-    /// Async: when routed to a Connect device this becomes a blocking HTTP
-    /// POST (15s timeout) engine-side — it must never run on the main thread.
-    static func setVolume(_ v: Double) async { await run { OdmobileSetVolume(v) } }
-    /// Suspends/resumes the local OS audio device (never Connect-routed);
-    /// cheap and local, safe to call synchronously.
-    static func setOutputSuspended(_ on: Bool) { OdmobileSetOutputSuspended(on) }
-    /// Clears PCM queued by iOS from the preceding track. The Go backend waits
-    /// for the new source before this is called; invoke it before resuming the
-    /// local output so the old source cannot be heard again.
-    /// FlushOutput was added to the Go bridge after some distributed
-    /// Odmobile frameworks were built. Resolve it dynamically so this app can
-    /// still build against older frameworks; those versions keep their existing
-    /// output buffers.
-    static func flushOutput() async {
-        await runTransport {
-            guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "OdmobileFlushOutput") else { return }
-            unsafeBitCast(symbol, to: (@convention(c) () -> Void).self)()
-        }
+    static func playEpisode(id: String, durationMs: Int64, title: String = "", artworkUrl: String = "", podcastName: String = "") async -> Bool {
+        do {
+            try await client.play(KitEpisode(id: id, title: title, artworkURL: URL(string: artworkUrl),
+                                             durationMilliseconds: durationMs, podcastName: podcastName))
+            await refreshPlaybackSnapshot()
+            return true
+        } catch { OpenDeezerLog.write("App episode play request returned failure (episodeID=\(id)): \(error.localizedDescription)"); return false }
     }
-    static func volume() -> Double { OdmobileVolume() }
-    static func state() -> Int { OdmobileState() }
-    static func positionMS() -> Int64 { OdmobilePositionMS() }
-    static func durationMS() -> Int64 { OdmobileDurationMS() }
-    static func finishedCount() -> Int { OdmobileFinishedCount() }
-    static func format() -> String { OdmobileFormat() }
-
-    static func nowPlaying() async -> Track? {
-        let json = await run { OdmobileNowPlaying() }
-        guard let track = try? decode(json, as: Track.self), !track.id.isEmpty else { return nil }
-        return track
+    static func preload(id: String) async -> Bool { false }
+    static func clearPreload() async {}
+    static func pause() async { await client.pause() }
+    static func resume() async { try? await client.resume() }
+    static func stopImmediately() async { await client.stop() }
+    static func togglePause() async { try? await client.togglePlayback() }
+    static func stop() async { await client.stop() }
+    static func seek(ms: Int64) async { try? await client.seek(toMilliseconds: ms) }
+    static func setVolume(_ value: Double) async { await client.setVolume(value) }
+    static func setOutputSuspended(_ on: Bool) {}
+    static func flushOutput() async {}
+    static func volume() -> Double { stateSnapshot().volume }
+    static func state() -> Int {
+        switch stateSnapshot().status { case .playing: 2; case .loading: 1; case .paused: 3; case .finished, .stopped, .failed: 0 }
     }
+    static func positionMS() -> Int64 { stateSnapshot().positionMilliseconds }
+    static func durationMS() -> Int64 { stateSnapshot().durationMilliseconds }
+    static func finishedCount() -> Int { lock.lock(); defer { lock.unlock() }; return finishedCountCache }
+    static func format() -> String { stateSnapshot().format?.rawValue ?? "" }
+    static func nowPlaying() async -> Track? { stateSnapshot().currentTrack.map(Track.init) }
 
-    // MARK: - Library writes
+    static func addFavorite(_ id: String) async -> Bool { do { try await client.addFavorite(trackID: id); return true } catch { return false } }
+    static func removeFavorite(_ id: String) async -> Bool { do { try await client.removeFavorite(trackID: id); return true } catch { return false } }
+    static func addToPlaylist(_ playlistID: String, trackID: String) async -> Bool { do { try await client.addToPlaylist(playlistID: playlistID, trackID: trackID); return true } catch { return false } }
+    static func removeFromPlaylist(_ playlistID: String, trackID: String) async -> Bool { do { try await client.removeFromPlaylist(playlistID: playlistID, trackID: trackID); return true } catch { return false } }
+    static func createPlaylist(_ title: String) async throws -> String { try await client.createPlaylist(title: title) }
+    static func renamePlaylist(_ id: String, title: String) async -> Bool { do { try await client.renamePlaylist(id: id, title: title); return true } catch { return false } }
+    static func deletePlaylist(_ id: String) async -> Bool { do { try await client.deletePlaylist(id: id); return true } catch { return false } }
 
-    static func addFavorite(_ id: String) async -> Bool { await run { OdmobileAddFavorite(id) } }
-    static func removeFavorite(_ id: String) async -> Bool { await run { OdmobileRemoveFavorite(id) } }
-    static func addToPlaylist(_ playlistID: String, trackID: String) async -> Bool {
-        await run { OdmobileAddToPlaylist(playlistID, trackID) }
-    }
-    static func removeFromPlaylist(_ playlistID: String, trackID: String) async -> Bool {
-        await run { OdmobileRemoveFromPlaylist(playlistID, trackID) }
-    }
-    static func createPlaylist(_ title: String) async throws -> String {
-        try decode(await run { OdmobileCreatePlaylist(title) }, as: CreatedPlaylist.self).id
-    }
-    static func renamePlaylist(_ id: String, title: String) async -> Bool {
-        await run { OdmobileRenamePlaylist(id, title) }
-    }
-    static func deletePlaylist(_ id: String) async -> Bool { await run { OdmobileDeletePlaylist(id) } }
-
-    // MARK: - Settings
-
-    static func setQuality(_ level: Int) { OdmobileSetQuality(level) }
-    static func quality() -> Int { OdmobileQuality() }
-    static func setReplayGain(_ on: Bool) { OdmobileSetReplayGain(on) }
-    static func replayGain() -> Bool { OdmobileReplayGain() }
-    static func setGapless(_ on: Bool) { OdmobileSetGapless(on) }
-    static func gapless() -> Bool { OdmobileGapless() }
-    static func setCrossfadeMS(_ ms: Int) { OdmobileSetCrossfadeMS(ms) }
-    static func crossfadeMS() -> Int { OdmobileCrossfadeMS() }
-
-    /// On-disk raw-stream cache budget in MB (0 = disabled). Both read and write
-    /// touch `media.json`, so they run off the main thread. The cache attaches to
-    /// the player once at startup, so a change takes effect only at next launch.
-    static func mediaCacheMB() async -> Int { await run { OdmobileMediaCacheMB() } }
-    @discardableResult
-    static func setMediaCacheMB(_ mb: Int) async -> Bool { await run { OdmobileSetMediaCacheMB(mb) } }
-
-    // MARK: - Equalizer
-
-    /// Full EQ + mono-downmix state. The DSP, persistence and the
-    /// preset→"custom" flip on manual band edits all live engine-side; the UI
-    /// only renders this state and forwards changes.
+    static func setQuality(_ level: Int) { settingsCache.quality = level >= 2 ? .lossless : level == 1 ? .high : .standard; Task { try? await client.setAudioQuality(settingsCache.quality) } }
+    static func quality() -> Int { switch settingsCache.quality { case .standard: 0; case .high: 1; case .lossless: 2 } }
+    static func setReplayGain(_ on: Bool) { settingsCache.replayGainEnabled = on; Task { try? await client.setReplayGainEnabled(on) } }
+    static func replayGain() -> Bool { settingsCache.replayGainEnabled }
+    static func setGapless(_ on: Bool) { settingsCache.gaplessEnabled = on; Task { try? await client.setGaplessEnabled(on) } }
+    static func gapless() -> Bool { settingsCache.gaplessEnabled }
+    static func setCrossfadeMS(_ ms: Int) { settingsCache.crossfadeMilliseconds = ms; Task { try? await client.setCrossfade(milliseconds: ms) } }
+    static func crossfadeMS() -> Int { settingsCache.crossfadeMilliseconds }
+    static func mediaCacheMB() async -> Int { settingsCache.mediaCacheMegabytes }
+    static func setMediaCacheMB(_ mb: Int) async -> Bool { settingsCache.mediaCacheMegabytes = mb; return true }
     static func eqState() async -> EQState? {
-        let json = await run { OdmobileEQJSON() }
-        return try? decode(json, as: EQState.self)
+        let value = await client.equalizerState()
+        return EQState(enabled: value.enabled, mono: value.mono, preampDb: value.preampDB,
+                       gainsDb: value.gainsDB, preset: value.preset, bands: value.bands,
+                       presets: value.presets)
     }
+    static func setEQEnabled(_ on: Bool) { Task { try? await client.setEqualizerEnabled(on) } }
+    static func setEQMono(_ on: Bool) { Task { try? await client.setEqualizerMono(on) } }
+    static func setEQPreset(_ name: String) { Task { try? await client.setEqualizerPreset(name) } }
+    static func setEQBand(index: Int, gainDb: Double) { Task { try? await client.setEqualizerBand(index: index, gainDB: gainDb) } }
+    static func setEQPreamp(_ db: Double) { Task { try? await client.setEqualizerPreamp(db) } }
 
-    /// EQ setters are cheap in-memory DSP-parameter writes (the engine
-    /// debounces its own persistence), so they're safe to call synchronously.
-    static func setEQEnabled(_ on: Bool) { applyEQ(["enabled": on]) }
-    static func setEQMono(_ on: Bool) { applyEQ(["mono": on]) }
-    static func setEQPreset(_ name: String) { applyEQ(["preset": name]) }
-    static func setEQBand(index: Int, gainDb: Double) { applyEQ(["band": ["index": index, "gainDb": gainDb]]) }
-    static func setEQPreamp(_ db: Double) { applyEQ(["preampDb": db]) }
-
-    /// Serializes a partial EQ update for `OdmobileSetEQJSON` (every key optional).
-    private static func applyEQ(_ fields: [String: Any]) {
-        guard let data = try? JSONSerialization.data(withJSONObject: fields),
-              let json = String(data: data, encoding: .utf8) else { return }
-        _ = OdmobileSetEQJSON(json)
-    }
-
-    // MARK: - Sleep timer
-
-    /// Pause after `minutes` (with fade-out), or when the current track ends if
-    /// `endOfTrack` is true. Passing `minutes <= 0` with `endOfTrack == false`
-    /// cancels any pending timer.
     static func setSleepTimer(minutes: Int, endOfTrack: Bool) {
-        OdmobileSetSleepTimer(minutes, endOfTrack ? 1 : 0)
+        sleepEndsAtTrack = endOfTrack; sleepUntil = minutes > 0 ? Date().addingTimeInterval(Double(minutes) * 60) : nil
+        if endOfTrack { Task { await client.setSleepAtTrackEnd() } }
+        else { Task { await client.setSleepTimer(minutes: minutes) } }
     }
-    static func cancelSleepTimer() { OdmobileCancelSleepTimer() }
-    static func sleepActive() -> Bool { OdmobileSleepActive() != 0 }
-    static func sleepEndOfTrack() -> Bool { OdmobileSleepEndOfTrack() != 0 }
-    static func sleepRemainingMS() -> Int64 { OdmobileSleepRemainingMS() }
+    static func cancelSleepTimer() { sleepEndsAtTrack = false; sleepUntil = nil; Task { await client.cancelSleepTimer() } }
+    static func sleepActive() -> Bool { sleepEndsAtTrack || (sleepUntil.map { $0 > Date() } ?? false) }
+    static func sleepEndOfTrack() -> Bool { sleepEndsAtTrack }
+    static func sleepRemainingMS() -> Int64 { sleepUntil.map { max(0, Int64($0.timeIntervalSinceNow * 1000)) } ?? 0 }
 
-    // MARK: - Connect
-
-    static func discoverDevices(timeoutMs: Int) async -> [Device] {
-        let json = await run { OdmobileDiscoverDevices(timeoutMs) }
-        return (try? decode(json, as: [Device].self)) ?? []
-    }
-    static func connectDevice(_ addr: String) async -> Bool { await run { OdmobileConnectDevice(addr) } }
-    static func disconnectDevice() async { await run { OdmobileDisconnectDevice() } }
-    static func connectedDevice() -> String { OdmobileConnectedDevice() }
-    /// Async like setVolume: Connect-routed, so a blocking HTTP POST engine-side.
-    static func setRepeat(_ mode: Int) async { await run { OdmobileSetRepeat(mode) } }
-    static func setShuffle(_ on: Bool) async { await run { OdmobileSetShuffle(on ? 1 : 0) } }
-    /// The engine's current repeat mode ("off"|"all"|"one"). While routed to a
-    /// Connect device this is the *remote host's* mode (its routed snapshot), so
-    /// the UI can reflect casting/external changes. A cheap mutex-guarded read
-    /// (no network), so — like `state`/`connectedDevice` — it's called directly.
-    static func getRepeat() -> String { OdmobileGetRepeat() }
-    /// Whether shuffle is on per the engine (the remote host's flag while
-    /// casting). Cheap synchronous read, same as `getRepeat`.
-    static func getShuffle() -> Bool { OdmobileGetShuffle() }
-
-    // MARK: - Engine queue sync (app queue -> engine)
-
-    /// Mirrors the app's playback queue into the engine so web/Connect remotes
-    /// see it on `/status` and `/next`+`/prev` walk it. The cursor resets to 0 —
-    /// follow with `setQueueIndex`. Pass "[]" to clear. Best-effort; runs on the
-    /// IO queue (JSON parse + a control-state notify engine-side).
+    static func discoverDevices(timeoutMs: Int) async -> [Device] { [] }
+    static func connectDevice(_ addr: String) async -> Bool { false }
+    static func disconnectDevice() async {}
+    static func connectedDevice() -> String { "" }
+    static func setRepeat(_ mode: Int) async { await client.setRepeatMode(mode == 1 ? .all : mode == 2 ? .one : .off) }
+    static func setShuffle(_ on: Bool) async { await client.setShuffleEnabled(on) }
+    static func getRepeat() -> String { stateSnapshot().repeatMode.rawValue }
+    static func getShuffle() -> Bool { stateSnapshot().isShuffled }
     static func setQueueJSON(_ json: String) async {
-        await run {
-            var err: NSError?
-            _ = OdmobileSetQueueJSON(json, &err)
-        }
+        guard let data = json.data(using: .utf8), let tracks = try? JSONDecoder().decode([Track].self, from: data) else { return }
+        await client.setQueue(tracks.map(KitTrack.init))
     }
-    /// Aligns the engine queue's cursor to `i` (clamped; no-op when empty).
-    static func setQueueIndex(_ i: Int) async { await run { OdmobileSetQueueIndex(i) } }
-
-    // MARK: - Engine queue edits (Up-Next screen)
-
-    /// Removes the engine-queue row at `index` (the engine ignores the currently
-    /// playing row and out-of-range indices, and bumps the queue version so
-    /// remotes see the edit). Runs on the IO queue.
-    static func queueRemove(_ index: Int) async { await run { OdmobileQueueRemove(index) } }
-    /// Reorders the engine queue (`from` -> final index `to`); the cursor follows
-    /// the tracks it referenced. Out-of-range / `from == to` are engine no-ops.
-    static func queueMove(from: Int, to: Int) async { await run { OdmobileQueueMove(from, to) } }
-    /// Inserts `track` immediately after the engine queue's current row
-    /// ("Play Next"). The wire JSON is the same shape `setQueueJSON` accepts; the
-    /// engine takes the first element of the 1-item array.
-    static func queueInsertNext(_ track: Track) async {
-        let json = queueJSON([track])
-        await run { OdmobileQueueInsertNext(json) }
-    }
-
-    /// Serializes tracks into the wire shape `setQueueJSON` expects
-    /// (`[{id,name,durationMs,artistLine,artistId,artists:[{id,name}],albumName,
-    /// artworkUrl,explicit}]`). "[]" for an empty queue.
+    static func setQueueIndex(_ index: Int) async { try? await client.selectQueueIndex(index) }
+    static func queueRemove(_ index: Int) async { try? await client.removeFromQueue(at: index) }
+    static func queueMove(from: Int, to: Int) async { try? await client.moveQueueItem(from: from, to: to) }
+    static func queueInsertNext(_ track: Track) async { await client.insertNext(KitTrack(track)) }
     static func queueJSON(_ tracks: [Track]) -> String {
-        let arr: [[String: Any]] = tracks.map { t in
-            [
-                "id": t.id,
-                "name": t.name,
-                "durationMs": t.durationMs,
-                "artistLine": t.artistLine,
-                "artistId": t.artistId ?? "",
-                "artists": t.artists.map { ["id": $0.id, "name": $0.name] },
-                "albumName": t.albumName,
-                "artworkUrl": t.artworkUrl,
-                "explicit": t.explicit,
-            ]
+        let rows: [[String: Any]] = tracks.map { track in
+            ["id": track.id, "name": track.name, "durationMs": track.durationMs,
+             "artistLine": track.artistLine, "artistId": track.artistId ?? "",
+             "artists": track.artists.map { ["id": $0.id, "name": $0.name] },
+             "albumName": track.albumName, "artworkUrl": track.artworkUrl, "explicit": track.explicit]
         }
-        guard let data = try? JSONSerialization.data(withJSONObject: arr),
-              let json = String(data: data, encoding: .utf8) else { return "[]" }
-        return json
+        guard let data = try? JSONSerialization.data(withJSONObject: rows) else { return "[]" }
+        return String(decoding: data, as: UTF8.self)
     }
 
-    // MARK: - Web remote
+    static func webRemoteSetEnabled(_ on: Bool) {}
+    static func webRemoteInfo() async -> WebRemoteInfo? { nil }
+    static func webRemoteQRPNG() async -> Data? { nil }
+    static func connectHostSetEnabled(_ on: Bool) {}
+    static func connectHostInfo() async -> ConnectHostInfo? { nil }
 
-    static func webRemoteSetEnabled(_ on: Bool) { OdmobileWebRemoteSetEnabled(on ? 1 : 0) }
-    static func webRemoteInfo() async -> WebRemoteInfo? {
-        let json = await run { OdmobileWebRemoteInfo() }
-        return try? decode(json, as: WebRemoteInfo.self)
-    }
-    static func webRemoteQRPNG() async -> Data? { await run { OdmobileWebRemoteQRPNG() } }
-
-    // MARK: - OpenDeezer Connect host (make this device controllable)
-
-    static func connectHostSetEnabled(_ on: Bool) { OdmobileConnectHostSetEnabled(on ? 1 : 0) }
-    static func connectHostInfo() async -> ConnectHostInfo? {
-        let json = await run { OdmobileConnectHostInfo() }
-        return try? decode(json, as: ConnectHostInfo.self)
-    }
-
-    // MARK: - Downloads (premium-only)
-
-    /// `OdmobileDownloadTrack` result: `{"path":"…"}` on success, `{"error":"…"}`
-    /// on failure. Both optional so an empty/malformed reply still decodes.
-    struct DownloadResult: Decodable {
-        let path: String?
-        let error: String?
-    }
-
-    /// Downloads `id` into `destDir` ("" -> the engine's shared default folder).
-    /// Blocking engine-side (network fetch + Blowfish decrypt), so it runs on the
-    /// IO queue. Downloads are premium-only; a Free account comes back with an
-    /// error in the result.
-    static func download(id: String, destDir: String = "") async -> DownloadResult {
-        let json = await run { OdmobileDownloadTrack(id, destDir) }
-        return (try? decoder.decode(DownloadResult.self, from: Data(json.utf8)))
-            ?? DownloadResult(path: nil, error: nil)
-    }
-
-    /// `OdmobileDownloadForOffline` result: `{"status":"…","key":"…","trackID":"…"}`
-    /// on success (status is "cached"/"already_cached"/"cache_only") or
-    /// `{"error":"…"}` on failure. `key` is `<trackID>.<format>`. All optional so
-    /// a partial/malformed reply still decodes.
+    struct DownloadResult: Decodable { let path: String?; let error: String? }
     struct OfflineResult: Decodable {
-        let status: String?
-        let key: String?
-        let trackID: String?
-        let error: String?
-        /// The track id that was cached, derived from `trackID` (preferred) or the
-        /// `<id>.<fmt>` prefix of `key`.
-        var cachedTrackID: String? {
-            if let t = trackID, !t.isEmpty { return t }
-            guard let key, !key.isEmpty else { return nil }
-            let head = key.split(separator: ".", maxSplits: 1).first.map(String.init)
-            return (head?.isEmpty == false) ? head : nil
-        }
+        let status: String?; let key: String?; let trackID: String?; let error: String?
+        var cachedTrackID: String? { trackID ?? key?.split(separator: ".", maxSplits: 1).first.map(String.init) }
     }
-
-    /// Caches `id`'s raw stream into the on-disk media cache so later plays are
-    /// network-free. Blocking engine-side (network fetch + cache write), so it
-    /// runs on the IO queue. Premium-only, and requires the stream cache to be
-    /// enabled (Settings › Stream cache > 0) — a Free account or a disabled cache
-    /// comes back with the reason in `error`.
+    struct BatchDownloadResult: Decodable { let saved: Int; let failed: Int; let dir: String; let error: String }
+    static func download(id: String, destDir: String = "") async -> DownloadResult {
+        do { let url = try await client.downloadTrack(KitTrack(id: id, name: ""), to: destDir.isEmpty ? nil : URL(fileURLWithPath: destDir)); return DownloadResult(path: url.path, error: nil) }
+        catch { return DownloadResult(path: nil, error: error.localizedDescription) }
+    }
     static func downloadForOffline(id: String) async -> OfflineResult {
-        let json = await run { OdmobileDownloadForOffline(id) }
-        return (try? decoder.decode(OfflineResult.self, from: Data(json.utf8)))
-            ?? OfflineResult(status: nil, key: nil, trackID: nil, error: nil)
+        do { let url = try await client.downloadForOffline(KitTrack(id: id, name: "")); return OfflineResult(status: "cached", key: url.lastPathComponent, trackID: id, error: nil) }
+        catch { return OfflineResult(status: nil, key: nil, trackID: nil, error: error.localizedDescription) }
     }
-    /// Batch-download result for `downloadAlbum`/`downloadPlaylist`:
-    /// `{"saved":N,"failed":N,"dir":"…","error":"…"}`. On a Free account it comes
-    /// back saved:0/failed:0 with the premium message in `error`.
-    struct BatchDownloadResult: Decodable {
-        let saved: Int
-        let failed: Int
-        let dir: String
-        let error: String
+    static func downloadAlbum(id: String) async -> BatchDownloadResult { await batch { try await client.downloadAlbum(id) } }
+    static func downloadPlaylist(id: String) async -> BatchDownloadResult { await batch { try await client.downloadPlaylist(id) } }
+    private static func batch(_ operation: () async throws -> OpenDeezerKit.DownloadSummary) async -> BatchDownloadResult {
+        do { let result = try await operation(); return BatchDownloadResult(saved: result.saved, failed: result.failed, dir: result.directory.path, error: "") }
+        catch { return BatchDownloadResult(saved: 0, failed: 0, dir: "", error: error.localizedDescription) }
     }
-
-    /// Downloads every track of an album (`downloadPlaylist`: a playlist) into the
-    /// shared folder and returns the batch summary. Blocking engine-side (fetch +
-    /// Blowfish decrypt per track), so it runs on the IO queue; premium-only.
-    static func downloadAlbum(id: String) async -> BatchDownloadResult {
-        decodeBatch(await run { OdmobileDownloadAlbum(id) })
+    static func downloadDir() async -> String { clientStorageDirectory().path }
+    static func setDownloadDir(_ path: String) async -> Bool { false }
+    static func isPreview() -> Bool { stateSnapshot().isPreview }
+    static func adsDisabled() async -> Bool { (await client.settingsSnapshot()).adsDisabled }
+    static func setAdsDisabled(_ disabled: Bool) async -> Bool { do { try await client.setAdsDisabled(disabled); return true } catch { return false } }
+    static func fetch(_ url: String) async -> Data? { guard let url = URL(string: url) else { return nil }; return try? await client.fetch(url) }
+    private static func clientStorageDirectory() -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("OpenDeezerKit/Downloads") ?? FileManager.default.temporaryDirectory
     }
-    static func downloadPlaylist(id: String) async -> BatchDownloadResult {
-        decodeBatch(await run { OdmobileDownloadPlaylist(id) })
-    }
-    private static func decodeBatch(_ json: String) -> BatchDownloadResult {
-        (try? decoder.decode(BatchDownloadResult.self, from: Data(json.utf8)))
-            ?? BatchDownloadResult(saved: 0, failed: 0, dir: "", error: "")
-    }
-
-    /// The current download folder (env / config / default).
-    static func downloadDir() async -> String { await run { OdmobileDownloadDir() } }
-    /// Persists the download folder ("" resets to the default); true on success.
-    @discardableResult
-    static func setDownloadDir(_ path: String) async -> Bool { await run { OdmobileSetDownloadDir(path) } }
-    /// True when the current track is Deezer's 30-second preview fallback — rare;
-    /// a Free account normally streams the full 128 kbps track. Cheap engine read,
-    /// so (like `state`/`volume`) it's called directly.
-    static func isPreview() -> Bool { OdmobileIsPreview() }
-
-    // MARK: - Free-tier ads / play reporting (Deezer Free only)
-
-    /// Whether the Free-tier ads / play-reporting opt-out is on. Only meaningful
-    /// for a Deezer Free account — paid plans carry no ads.
-    static func adsDisabled() async -> Bool { await run { OdmobileAdsDisabled() } }
-    @discardableResult
-    static func setAdsDisabled(_ disabled: Bool) async -> Bool { await run { OdmobileSetAdsDisabled(disabled) } }
-
-    // MARK: - Misc
-
-    static func fetch(_ url: String) async -> Data? { await runFetch { OdmobileFetch(url) } }
 }

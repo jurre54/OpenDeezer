@@ -29,7 +29,7 @@ actor ImageCache {
     private func removeAll() { cache.removeAllObjects() }
 }
 
-/// Square artwork view backed by `OdmobileFetch`, with a placeholder while
+/// Square artwork view backed by the package HTTPS fetch API, with a placeholder while
 /// loading/missing. Drop-in replacement for `AsyncImage` since the engine
 /// (not URLSession) must perform the request.
 struct RemoteArtwork: View {

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A33333333333333333333333 /* OpenDeezerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A22222222222222222222222 /* OpenDeezerKit */; };
 		0C172C3F848761F7CBF2416B /* RemoteArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90003484E166D2F2715BB61F /* RemoteArtwork.swift */; };
 		0E43A4E06629CB4F1AF58325 /* DevicePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FAA723F4D668BBAC50A509C /* DevicePickerView.swift */; };
 		11FFC091AE5D43478DA7B06B /* ChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8F4218464BEFBA0C6FCF345 /* ChartsView.swift */; };
@@ -20,7 +21,6 @@
 		35D4FB84BCF57DBC75C4F800 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F28A06A7D69A02875ACDC20D /* HomeView.swift */; };
 		5102982BEEF3F3B6277F45BF /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E66ED5F0A13050848700C783 /* SearchView.swift */; };
 		5109249C7CBD8C8FB178D75B /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D34B61A31E5F042E8089F3 /* LibraryStore.swift */; };
-		5C6D66062F1E188CA1A803F2 /* Odmobile.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F937DF0B7F54F6233E12E812 /* Odmobile.xcframework */; };
 		6A01A4A3DF23AE153D6C5611 /* LyricsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73CBDBB8CF525E30EF4C4AB /* LyricsView.swift */; };
 		809BC2E71AD5019324BCAD46 /* RemoteHostStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F64DAEB01FC0EFBD346B9E7B /* RemoteHostStore.swift */; };
 		80BBF63AAACB27319857BEBB /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7ECE9A79683FA4A4A3540B3 /* LibraryView.swift */; };
@@ -87,7 +87,6 @@
 		F28A06A7D69A02875ACDC20D /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		F29484F4F4E52B0DFB687AAC /* FlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowView.swift; sourceTree = "<group>"; };
 		F64DAEB01FC0EFBD346B9E7B /* RemoteHostStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteHostStore.swift; sourceTree = "<group>"; };
-		F937DF0B7F54F6233E12E812 /* Odmobile.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Odmobile.xcframework; sourceTree = "<group>"; };
 		F96EBBDBB1794DC8A74C0A26 /* OpenDeezerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenDeezerApp.swift; sourceTree = "<group>"; };
 		FC4407366F877E6896D24A14 /* NoInternetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoInternetView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -97,8 +96,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				5C6D66062F1E188CA1A803F2 /* Odmobile.xcframework in Frameworks */,
 				A139F5A0C6D9B9BC5D766405 /* SliderControl in Frameworks */,
+				A33333333333333333333333 /* OpenDeezerKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -178,7 +177,6 @@
 		DCD858CD950648958B7E4ED1 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				F937DF0B7F54F6233E12E812 /* Odmobile.xcframework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -201,6 +199,7 @@
 			name = OpenDeezer;
 			packageProductDependencies = (
 				3EF14E5BC40D469C2410374B /* SliderControl */,
+				A22222222222222222222222 /* OpenDeezerKit */,
 			);
 			productName = OpenDeezer;
 			productReference = 4301B749DD162C5BC598493B /* OpenDeezer.app */;
@@ -231,6 +230,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				7EED83A10CD5645C3DBACEAA /* XCRemoteSwiftPackageReference "SliderControl" */,
+				A11111111111111111111111 /* XCLocalSwiftPackageReference "OpenDeezerKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 711EE9AD7448C86691CF0F3C /* Products */;
@@ -515,6 +515,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		A11111111111111111111111 /* XCLocalSwiftPackageReference "OpenDeezerKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = swift/OpenDeezerKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		7EED83A10CD5645C3DBACEAA /* XCRemoteSwiftPackageReference "SliderControl" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -527,6 +534,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A22222222222222222222222 /* OpenDeezerKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A11111111111111111111111 /* XCLocalSwiftPackageReference "OpenDeezerKit" */;
+			productName = OpenDeezerKit;
+		};
 		3EF14E5BC40D469C2410374B /* SliderControl */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 7EED83A10CD5645C3DBACEAA /* XCRemoteSwiftPackageReference "SliderControl" */;

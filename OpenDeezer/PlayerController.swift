@@ -150,7 +150,7 @@ final class PlayerController: ObservableObject {
     func start() {
         guard timer == nil else { return }
         lastFinished = Engine.finishedCount()
-        let t = Timer(timeInterval: 0.4, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
         RunLoop.main.add(t, forMode: .common)
@@ -246,7 +246,9 @@ final class PlayerController: ObservableObject {
         let token = playbackToken
         playbackRequestPending = true
         Task {
-            let started = await Engine.playEpisode(id: episode.id, durationMs: episode.durationMs)
+            let started = await Engine.playEpisode(id: episode.id, durationMs: episode.durationMs,
+                                                   title: episode.title, artworkUrl: episode.artworkUrl,
+                                                   podcastName: episode.podcastName)
             guard token == playbackToken else { return }
             lastFinished = Engine.finishedCount()
             playbackRequestPending = false
@@ -254,7 +256,7 @@ final class PlayerController: ObservableObject {
         }
     }
 
-    private func playCurrent(stopOldAudioUntilReady: Bool = false) {
+    private func playCurrent() {
         guard let idx = currentIndex, queue.indices.contains(idx) else { return }
         transportCommandToken += 1
         transportCommandPending = false
@@ -268,69 +270,21 @@ final class PlayerController: ObservableObject {
         state = .loading
         formatLabel = ""
         isPreview = false
-        // A full play discards any armed preload engine-side; forget ours too
-        // so armPreload() re-arms (or clears) from scratch once the start lands.
         preloadedId = nil
-        // Re-baseline so a finish from the previous track landing in the same
-        // poll window doesn't trigger a spurious advance past this one.
         lastFinished = Engine.finishedCount()
-        if !stopOldAudioUntilReady { beginAudioPlayback() }
+        beginAudioPlayback()
+
         playbackToken += 1
         let token = playbackToken
         playbackRequestPending = true
         Task {
-            if stopOldAudioUntilReady {
-                // Stop through the urgent queue so it is not held behind a
-                // stream resolve or preload on the normal engine I/O queue.
-                // The output is already suspended, so the old source cannot
-                // remain audible while the next stream resolves.
-                await Engine.stopImmediately()
-                guard token == playbackToken else { return }
-            }
             let started = await Engine.play(id: track.id, durationMs: track.durationMs)
             guard token == playbackToken else { return }
-            let engineState: PlayerState
-            if started, stopOldAudioUntilReady {
-                // Engine.play installs its source before it has decoded enough
-                // audio to start. Keep output suspended until the engine says
-                // the new source is actually Playing; waking it at Loading can
-                // expose stale device-buffer audio from the previous track.
-                engineState = await waitForEnginePlayback(trackID: track.id, token: token)
-                guard token == playbackToken else { return }
-            } else {
-                engineState = PlayerState(rawValue: Engine.state()) ?? .loading
-            }
             lastFinished = Engine.finishedCount()
             playbackRequestPending = false
-            state = started ? engineState : .errored
-            if started, stopOldAudioUntilReady, engineState == .playing {
-                // The iOS AudioQueue keeps several PCM buffers even while
-                // suspended. Reset them only after this track is confirmed as
-                // the engine's active source, then let Oto refill them before
-                // output resumes. Resetting sooner can queue the old source.
-                await Engine.flushOutput()
-                guard token == playbackToken else { return }
-                beginAudioPlayback()
-            }
-            // Gapless: arm the deterministic next track once this one is live.
+            state = started ? (PlayerState(rawValue: Engine.state()) ?? .loading) : .errored
             if started { armPreload() }
         }
-    }
-
-    private func waitForEnginePlayback(trackID: String, token: Int) async -> PlayerState {
-        while token == playbackToken {
-            let engineState = PlayerState(rawValue: Engine.state()) ?? .errored
-            if engineState == .playing {
-                // State can reach Playing before the now-playing identity is
-                // published across the Go boundary. Do not wake the output
-                // until both signals refer to the track the user selected.
-                if await Engine.nowPlaying()?.id == trackID { return .playing }
-            } else if engineState != .loading {
-                return engineState
-            }
-            try? await Task.sleep(nanoseconds: 20_000_000)
-        }
-        return .stopped
     }
 
     // MARK: - Gapless preload
@@ -470,15 +424,7 @@ final class PlayerController: ObservableObject {
 
     func next() {
         guard canGoNext else { return }
-        let stopOldAudioUntilReady = connectedDeviceAddr.isEmpty
-        if stopOldAudioUntilReady {
-            // Stop the output and deactivate the audio session so iOS discards
-            // any queued PCM from the outgoing track. Reactivate only after the
-            // new source is buffered and the engine reaches Playing.
-            pauseOutputSuspended = false
-            suspendOutput()
-        }
-        advance(auto: false, stopOldAudioUntilReady: stopOldAudioUntilReady)
+        advance(auto: false)
     }
 
     func previous() {
@@ -496,7 +442,7 @@ final class PlayerController: ObservableObject {
         syncEngineQueueIndex()
     }
 
-    private func advance(auto: Bool, stopOldAudioUntilReady: Bool = false) {
+    private func advance(auto: Bool) {
         guard !queue.isEmpty, let idx = currentIndex else {
             if auto { stopPlayback() }
             return
@@ -521,7 +467,7 @@ final class PlayerController: ObservableObject {
             newIndex = 0
         }
         currentIndex = newIndex
-        playCurrent(stopOldAudioUntilReady: stopOldAudioUntilReady)
+        playCurrent()
         syncEngineQueueIndex()
     }
 

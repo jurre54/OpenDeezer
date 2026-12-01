@@ -21,7 +21,7 @@ playback). Eight native front-ends sit on top of it. By **Cycl0o0**.
 | **KDE** | Qt6 Widgets · Breeze | x86_64 · aarch64 `gui/kde` |
 | **Windows** | WinUI 3 · C# / .NET 8 · Fluent | x64 `gui/windows` |
 | **Android** | Kotlin · Jetpack Compose (phone + **Android TV** D-pad flavor) | arm64/arm/x86_64 (gomobile AAR) `gui/android` |
-| **iOS** | SwiftUI · Liquid Glass (iOS 26) | iPhone (gomobile xcframework) `gui/ios` |
+| **iOS** | SwiftUI · Liquid Glass (iOS 26) | iPhone · Swift package `swift/OpenDeezerKit` |
 
 The **unified Linux** client is a single `opendeezer` command that picks the
 native toolkit for your desktop (Qt/Breeze on KDE-family, GTK4/libadwaita
@@ -169,10 +169,11 @@ access to your account.
   NDK, and gomobile. Two flavors ship from one codebase — `assembleMobileDebug`
   for phones/tablets and `assembleTvDebug` for **Android TV** (a D-pad-driven,
   10-foot UI on the leanback launcher).
-- **iOS**: iPhone on iOS 17+ (Liquid Glass on iOS 26). Building needs Xcode,
-  gomobile and xcodegen (`gui/ios/build.sh`); Liquid Glass falls back to a
-  material on iOS < 26. Releases ship an **unsigned** `.ipa` — sideload with
-  AltStore/Sideloadly, or set your own Team in Xcode and run.
+- **iOS**: iPhone on iOS 17+ (Liquid Glass on iOS 26). The SwiftUI app uses the
+  local `swift/OpenDeezerKit` package and builds with Xcode 16+; Go and gomobile
+  are not part of the iOS build. Liquid Glass falls back to a material on iOS <
+  26. Releases ship an **unsigned** `.ipa` — sideload with AltStore/Sideloadly,
+  or set your own Team in Xcode and run.
 - TUI album art needs a 256-color or truecolor terminal.
 
 ## TUI controls
